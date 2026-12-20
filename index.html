@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PAGESENSE: One page. A thousand ways to understand it.</title>
+  <meta name="description" content="PAGESENSE reads textbook pages aloud and explains their diagrams, tables and graphs for visually impaired students." />
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to the workspace</a>
+  <p id="live" class="sr-only" role="status" aria-live="polite"></p>
+
+  <header class="top">
+    <p class="brand">PAGESENSE</p>
+    <p class="tag">One page. A thousand ways to understand it.</p>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="h1">
+      <h1 id="h1">A screen reader can read a textbook page. It cannot see the diagram.</h1>
+      <p>Upload a page. PAGESENSE reads the printed text, then describes the diagrams, arrows, tables and graphs, and tells you what it cannot make out. Ask follow-up questions in English or Hindi.</p>
+    </section>
+
+    <div id="workspace" class="grid">
+      <section class="card" aria-labelledby="h-up">
+        <h2 id="h-up">1. Add a page</h2>
+        <label class="drop" for="file">
+          <span class="drop-title">Choose a JPG, PNG or PDF</span>
+          <span class="hint">Images up to 10 MB. PDFs up to 25 MB.</span>
+        </label>
+        <input id="file" type="file" accept="image/jpeg,image/png,application/pdf" />
+        <p id="error" class="error" role="alert" hidden></p>
+
+        <div id="pdf-box" class="row" hidden>
+          <label for="pdf-page">PDF page</label>
+          <input id="pdf-page" type="number" min="1" value="1" inputmode="numeric" />
+          <span id="pdf-count"></span>
+          <button type="button" id="pdf-load" class="btn secondary">Load this page</button>
+        </div>
+
+        <figure id="preview-box" hidden>
+          <img id="preview" alt="" />
+          <figcaption id="preview-cap"></figcaption>
+        </figure>
+
+        <div class="row">
+          <label for="lang">Explain in</label>
+          <select id="lang"></select>
+        </div>
+        <div class="row">
+          <label for="ocr-lang">Printed text on the page is</label>
+          <select id="ocr-lang"></select>
+        </div>
+        <p class="hint">Hindi reading downloads extra language data the first time you use it. The AI explanation works in either language regardless of this setting.</p>
+        <button type="button" id="analyse" class="btn" disabled>Read and explain this page</button>
+        <progress id="prog" max="100" value="0" hidden aria-label="Progress"></progress>
+        <p id="status" class="status"></p>
+      </section>
+
+      <section class="card" aria-labelledby="h-res">
+        <h2 id="h-res">2. Understand it</h2>
+
+        <h3>AI explanation</h3>
+        <div id="explain" class="out" tabindex="0" aria-label="AI explanation">Nothing yet. Add a page and choose "Read and explain this page".</div>
+        <button type="button" class="btn secondary" data-listen="explain" disabled>Listen to explanation</button>
+
+        <h3>Extracted text</h3>
+        <div id="ocr" class="out" tabindex="0" aria-label="Extracted text">Nothing yet.</div>
+        <button type="button" class="btn secondary" data-listen="ocr" disabled>Listen to extracted text</button>
+      </section>
+
+      <section class="card" aria-labelledby="h-sp">
+        <h2 id="h-sp">Listening controls</h2>
+        <div class="row">
+          <label for="voice">Voice</label>
+          <select id="voice"></select>
+        </div>
+        <div class="row">
+          <label for="rate">Speed <output id="rate-out">1.0x</output></label>
+          <input id="rate" type="range" min="0.5" max="2" step="0.1" value="1" />
+        </div>
+        <div class="row">
+          <button type="button" id="pause" class="btn secondary">Pause</button>
+          <button type="button" id="resume" class="btn secondary">Resume</button>
+          <button type="button" id="stop" class="btn secondary">Stop</button>
+        </div>
+        <p id="voice-note" class="hint"></p>
+      </section>
+
+      <section class="card" aria-labelledby="h-ask">
+        <h2 id="h-ask">3. Ask your page</h2>
+        <div id="chips" class="chips" role="group" aria-label="Suggested questions"></div>
+        <form id="ask-form">
+          <label for="q">Your question</label>
+          <textarea id="q" rows="2" required maxlength="500"></textarea>
+          <button type="submit" id="ask-btn" class="btn" disabled>Ask</button>
+        </form>
+        <div id="log" class="log" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <p>Answers come from the page you upload. Pages are processed for your request and never stored. AI can make mistakes: check important facts against the textbook.</p>
+  </footer>
+</body>
+</html>

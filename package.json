@@ -1,0 +1,23 @@
+{
+  "name": "pagesense",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "pdfjs-dist": "^6.5.438",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@netlify/vite-plugin": "^3.2.0",
+    "vite": "^8.4.4"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
