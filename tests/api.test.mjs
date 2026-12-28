@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import test from 'node:test';
 import { POST as ask } from '../api/ask.js';
 import { POST as explain } from '../api/explain.js';
+import { GoogleGenAI } from '@google/genai';
 import { askPrompt, explainPrompt, failure, generate, validate } from '../lib/gemini.js';
 import { allowed } from '../lib/handler.js';
 import { validateFile } from '../src/modules/upload.js';
@@ -33,6 +35,38 @@ test('Gemini gets the page and is told not to store it', async () => {
   assert.deepEqual(sent.input.map((i) => i.type), ['image', 'text']);
   client.interactions.create = async () => ({ output_text: ' ' });
   await assert.rejects(generate(page, 'Explain', client), { code: 'EMPTY' });
+});
+
+test('a busy, slow or missing model hands over to the backup, once', async () => {
+  const models = [];
+  let behave;
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    models.push(JSON.parse(body).model);
+    behave(res, models.length);
+  }).listen(0);
+  const client = new GoogleGenAI({ apiKey: 'test', httpOptions: { baseUrl: `http://127.0.0.1:${server.address().port}` } });
+  const reply = (res, status, body) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+  const answer = { id: '1', status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: 'A leaf.' }] }] };
+  const run = () => { models.length = 0; return generate(page, 'Explain', client, 500); };
+  try {
+    for (const first of [(res) => reply(res, 503, {}), (res) => reply(res, 429, {}), () => {}]) {
+      behave = (res, n) => (n === 1 ? first(res) : reply(res, 200, answer));
+      assert.equal(await run(), 'A leaf.');
+      assert.deepEqual(models, ['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+    }
+    behave = (res) => reply(res, 503, {});
+    assert.equal(failure(await run().catch((e) => e)).status, 503);
+    behave = () => {}; // never answers
+    assert.equal(failure(await run().catch((e) => e)).status, 503);
+    behave = (res) => reply(res, 403, {});
+    assert.equal(failure(await run().catch((e) => e)).status, 502);
+    assert.equal(models.length, 1);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
 });
 
 test('failures never leak details', async () => {
