@@ -26,13 +26,13 @@ cp .env.example .env     # then add your key
 npm run dev
 ```
 
-To publish it on Netlify, add `GEMINI_API_KEY` as an environment variable.
+To publish it on Vercel, import this repo and add `GEMINI_API_KEY` as an environment variable.
 
 ## How it works
 
 1. `src/modules/pdf.js` turns the chosen PDF page into an image. The rest of the PDF stays on your device.
 2. `src/modules/ocr.js` reads the printed text in the browser with Tesseract.js.
-3. A Netlify function sends the page image and that text to Gemini. The key stays on the server.
+3. A Vercel function (`api/`) sends the page image and that text to Gemini. The key stays on the server.
 4. `src/modules/speech.js` reads the answer aloud with the browser's own voices.
 
 **Privacy:** the page image and its text go to Google's Gemini API. PageSense does not save them and asks Gemini not to store them.

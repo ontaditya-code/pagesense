@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import ask from '../netlify/functions/ask.mjs';
-import explain from '../netlify/functions/explain.mjs';
-import { askPrompt, explainPrompt, failure, generate, validate } from '../netlify/lib/gemini.mjs';
+import { POST as ask } from '../api/ask.js';
+import { POST as explain } from '../api/explain.js';
+import { askPrompt, explainPrompt, failure, generate, validate } from '../lib/gemini.js';
+import { allowed } from '../lib/handler.js';
 import { validateFile } from '../src/modules/upload.js';
 
 delete process.env.GEMINI_API_KEY;
@@ -11,7 +12,7 @@ const page = { data: 'aGVsbG8=', mimeType: 'image/jpeg', language: 'en', ocrText
 const post = (body) => new Request('http://localhost/api', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) });
 
 test('bad requests are refused with a clear reason', () => {
-  const bad = [[null, /Invalid request/], [{}, /No image/], [{ ...page, data: '<script>' }, /invalid/], [{ ...page, data: 'a'.repeat(4_500_001) }, /too large/],
+  const bad = [[null, /Invalid request/], [{}, /No image/], [{ ...page, data: '<script>' }, /invalid/], [{ ...page, data: 'a'.repeat(4_000_001) }, /too large/],
     [{ ...page, mimeType: 'image/svg+xml' }, /image type/], [{ ...page, language: 'toString' }, /language/], [{ ...page, ocrText: 5 }, /text/]];
   for (const [body, reason] of bad) assert.match(validate(body, false).error, reason);
   for (const question of ['', '   ', 'x'.repeat(501), 5]) assert.match(validate({ ...page, question }, true).error, /question/);
@@ -42,13 +43,19 @@ test('failures never leak details', async () => {
   }
 });
 
-test('both functions check the method, the JSON and the key', async () => {
+test('both functions check the JSON and the key', async () => {
   for (const handler of [ask, explain]) {
-    assert.equal((await handler(new Request('http://localhost/api'))).status, 405);
     assert.equal((await handler(post('{'))).status, 400);
     assert.equal((await handler(post({}))).status, 400);
     assert.equal((await handler(post({ ...page, question: 'Why?' }))).status, 500);
   }
+});
+
+test('each visitor gets 10 requests a minute', () => {
+  for (let i = 0; i < 10; i++) assert.ok(allowed('a', i));
+  assert.equal(allowed('a', 11), false);
+  assert.ok(allowed('b', 11));
+  assert.ok(allowed('a', 60_001));
 });
 
 test('file checks', () => {

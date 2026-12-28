@@ -1,4 +1,4 @@
-// To add a language: add it here AND in netlify/lib/gemini.mjs (LANGUAGES).
+// To add a language: add it here AND in lib/gemini.js (LANGUAGES).
 export const LANGS = {
   en: { name: 'English', tag: 'en' },
   hi: { name: 'Hindi (हिन्दी)', tag: 'hi' },
