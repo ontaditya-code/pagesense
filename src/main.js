@@ -4,6 +4,7 @@ import { runOCR, OCR_LANGS } from './modules/ocr.js';
 import { explainPage, askPage } from './modules/ai.js';
 import { loadPdf, renderPage } from './modules/pdf.js';
 import * as speech from './modules/speech.js';
+import { SAMPLE_EXPLANATION, SAMPLE_TEXT, sampleImage } from './sample.js';
 
 const $ = (id) => document.getElementById(id);
 const state = { blob: null, label: '', img: null, ocr: '', explanation: '', pdf: null, url: null, busy: false };
@@ -28,6 +29,13 @@ function showError(msg) {
 }
 function clearError() { $('error').hidden = true; $('error').textContent = ''; }
 const lang = () => $('lang').value;
+
+// While a page is being read, it must not be swapped for another one: the answer would land on the wrong page.
+function setBusy(busy) {
+  state.busy = busy;
+  for (const id of ['analyse', 'ask-btn']) $(id).disabled = busy || !state.blob;
+  for (const id of ['file', 'pdf-load', 'sample']) $(id).disabled = busy;
+}
 
 // ---------- language + voices ----------
 for (const [code, l] of Object.entries(speech.LANGS)) $('lang').add(new Option(l.name, code));
@@ -118,6 +126,22 @@ $('file').addEventListener('change', async (e) => {
   }
 });
 
+$('sample').addEventListener('click', async () => {
+  clearError();
+  try {
+    const image = await sampleImage();
+    $('pdf-box').hidden = true;
+    state.pdf = null;
+    setPage(image, 'Sample page: The Water Cycle');
+    state.ocr = SAMPLE_TEXT;
+    state.explanation = SAMPLE_EXPLANATION;
+    $('ocr').textContent = SAMPLE_TEXT;
+    $('explain').textContent = SAMPLE_EXPLANATION;
+    updateListenButtons();
+    announce('Sample page loaded. The explanation and text are ready.');
+  } catch (ex) { showError(ex.message); }
+});
+
 async function loadPdfPage() {
   const n = Number($('pdf-page').value);
   if (!state.pdf || !Number.isInteger(n) || n < 1 || n > state.pdf.numPages) {
@@ -134,8 +158,7 @@ $('pdf-load').addEventListener('click', loadPdfPage);
 // ---------- analyse ----------
 $('analyse').addEventListener('click', async () => {
   if (!state.blob || state.busy) return;
-  state.busy = true; clearError(); speech.stop();
-  $('analyse').disabled = true;
+  setBusy(true); clearError(); speech.stop();
   $('explain').textContent = 'Working…';
   try {
     setStatus('Reading printed text…', 0);
@@ -159,8 +182,8 @@ $('analyse').addEventListener('click', async () => {
     showError(ex.message);
     setStatus('');
   } finally {
-    $('prog').hidden = true; state.busy = false;
-    $('analyse').disabled = false;
+    $('prog').hidden = true;
+    setBusy(false);
     updateListenButtons();
   }
 });
@@ -182,8 +205,7 @@ $('ask-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const question = $('q').value.trim();
   if (!question || !state.blob || state.busy) return;
-  state.busy = true; clearError();
-  $('ask-btn').disabled = true;
+  setBusy(true); clearError();
   const turn = document.createElement('div');
   turn.className = 'turn';
   const q = Object.assign(document.createElement('p'), { className: 'q', textContent: 'You asked: ' + question });
@@ -205,7 +227,7 @@ $('ask-form').addEventListener('submit', async (e) => {
     a.textContent = 'This question could not be answered.';
     showError(ex.message);
   } finally {
-    state.busy = false; $('ask-btn').disabled = false;
+    setBusy(false);
   }
 });
 

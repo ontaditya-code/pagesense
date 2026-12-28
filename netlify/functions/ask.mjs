@@ -13,4 +13,8 @@ export default async (req) => {
   }
 };
 
-export const config = { path: '/api/ask' };
+// The rate limit protects the Gemini bill: 10 requests a minute for each visitor.
+export const config = {
+  path: '/api/ask',
+  rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+};
