@@ -1,4 +1,8 @@
+// The GitHub Pages demo has no server, so there is nowhere safe to keep an AI key.
+const DEMO = import.meta.env?.VITE_DEMO;
+
 async function post(url, body) {
+  if (DEMO) throw new Error('AI answers are switched off in this online demo. Reading printed text still works. To see an example explanation, choose "Try a sample page".');
   let res;
   try {
     res = await fetch(url, {

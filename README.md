@@ -2,6 +2,8 @@
 
 A screen reader can read the words on a textbook page. It cannot see the diagram. PageSense describes the whole page for visually impaired students, including diagrams, arrows, tables and graphs, and reads it aloud.
 
+**[Try the online demo](https://ontaditya-code.github.io/pagesense/)**. AI answers are switched off there, because a public page cannot keep an API key secret. The sample page and text reading work.
+
 ![The PageSense page](docs/home.png)
 
 - **Add a photo or PDF page.** Printed text is read in the browser.
