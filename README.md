@@ -2,7 +2,7 @@
 
 A screen reader can read the words on a textbook page. It cannot see the diagram. PageSense describes the whole page for visually impaired students, including diagrams, arrows, tables and graphs, and reads it aloud.
 
-**[Try the online demo](https://ontaditya-code.github.io/pagesense/)**. AI answers are switched off there, because a public page cannot keep an API key secret. The sample page and text reading work.
+**[Try it online](https://pagesense-theta.vercel.app)**
 
 ![The PageSense page](docs/home.png)
 
@@ -36,6 +36,8 @@ To publish it on Vercel, import this repo and add `GEMINI_API_KEY` as an environ
 4. `src/modules/speech.js` reads the answer aloud with the browser's own voices.
 
 **Privacy:** the page image and its text go to Google's Gemini API. PageSense does not save them and asks Gemini not to store them.
+
+If the main Gemini model is busy or takes longer than 35 seconds, a smaller backup model gets one try.
 
 ## Limits
 
